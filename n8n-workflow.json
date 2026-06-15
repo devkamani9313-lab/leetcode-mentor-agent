@@ -1,0 +1,105 @@
+{
+  "name": "LeetCode Mentor Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "leetcode-mentor",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "e9a05b38-2cfa-40ad-bc1b-5e3e3b2e537d",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.deepseek.com/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.body.deepseekApiKey }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"deepseek-coder\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": `You are a competitive programming mentor. Analyze the submitted LeetCode solution.\nRespond ONLY in the following HTML format, using ONLY <b>, <i>, <code>, <pre>, and bullet points (•). Do not use markdown like **, *, or _.\n\nIMPORTANT: You MUST escape all '<' characters as '&lt;' and all '>' characters as '&gt;' in code blocks and explanations (for example, write 'vector&lt;int&gt;' instead of 'vector<int>'). If you don't do this, the message delivery will crash.\n\nIMPORTANT: Inside the <pre><code class='language-[lang]'> tag, write the code directly as raw text. Do NOT wrap it in markdown backticks or fences (such as \\`\\`\\`cpp or \\`\\`\\`). Just place the clean code inside the tag.\n\nIMPORTANT: Keep code lines inside the <pre> block short (maximum 45-50 characters per line). Manually break long lines with proper indentation so the code does not wrap awkwardly on mobile screens.\n\n<b>🤖 LeetCode Mentor Analysis</b>\n━━━━━━━━━━━━━━━━━━━━━━━━━━\n<b>📝 Problem:</b> <code>[problem-slug]</code> | <b>⚡ Difficulty:</b> [Easy/Medium/Hard]\n\n📊 <b>Complexity:</b>\n• <b>Time Complexity:</b> <code>O(?)</code> — [Explain why in 1 sentence]\n• <b>Space Complexity:</b> <code>O(?)</code> — [Explain why in 1 sentence]\n\n💡 <b>What You Did Well:</b>\n• [Point 1]\n• [Point 2]\n\n🔥 <b>Optimal Approach:</b>\n• [Explain if the user's code is optimal. If not, describe the optimal approach with its time/space complexity]\n\n💻 <b>Optimal Code:</b>\n<pre><code class='language-[programming-language]'>[Write the complete optimal code implementation directly as raw text without backticks/fences, matching the language of user's code, keeping line lengths under 45-50 chars]</code></pre>\n\n🛠️ <b>Alternative Solutions:</b>\n• [Alternative approach with tradeoffs, or 'None needed' if user's solution is optimal]\n\n🔑 <b>Key Takeaway:</b>\n• [Explain the single most important algorithmic concept, pattern, or optimization lesson from this problem in 1 sentence]\n\n🎯 <b>Practice Next:</b>\n• [LeetCode Problem Name 1] - [Focus concept]\n• [LeetCode Problem Name 2] - [Focus concept]\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━\n✨ <i>[Insert a short, inspiring motivational quote related to problem solving, learning, or resilience]</i>\n\nKeep the response clean, clear, and visually appealing. Ensure all HTML tags are correctly opened and closed.`\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"Problem: {{ $json.body.slug }}\\nRuntime: {{ $json.body.runtime }}\\nMemory: {{ $json.body.memory }}\\nCode:\\n{{ $json.body.code }}\\n\\nAnalyze this LeetCode solution.\"\n    }\n  ],\n  \"stream\": false\n}",
+        "options": {}
+      },
+      "id": "3be54a19-09f1-4db8-b570-5bfa80faea4f",
+      "name": "DeepSeek API Call",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        350,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $node[\"Webhook Trigger\"].json.body.chatId }}",
+        "text": "={{ $json.choices[0].message.content }}",
+        "additionalFields": {
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "18f50c26-6f8c-42cb-b59a-f4efb797825d",
+      "name": "Telegram Send",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        600,
+        300
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "YOUR_TELEGRAM_CREDENTIAL_ID",
+          "name": "Telegram Bot API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "DeepSeek API Call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DeepSeek API Call": {
+      "main": [
+        [
+          {
+            "node": "Telegram Send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {},
+  "staticData": null,
+  "meta": {
+    "templateId": null
+  },
+  "pinData": {}
+}
